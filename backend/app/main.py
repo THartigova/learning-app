@@ -1,7 +1,6 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.core.db import init_db
-from app.core.llm import ask
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -14,6 +13,3 @@ app = FastAPI(title="Learning App", lifespan=lifespan)
 def health():
     return {"status": "ok"}
 
-@app.get("/api/ai/ping")
-def ai_ping():
-    return {"answer": ask("Odpověz jedním slovem: funguje to?")}
