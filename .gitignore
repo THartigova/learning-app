@@ -10,3 +10,12 @@ frontend/dist/
 
 # OS
 .DS_Store
+
+app.db
+.env
+
+venv/
+.env
+app.db
+__pycache__/
+node_modules/
