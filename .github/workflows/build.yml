@@ -7,6 +7,7 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
 
 jobs:
   build:
@@ -24,4 +25,21 @@ jobs:
       with:
         context: .
         push: true
-        tags: ghcr.io/thartigova/learning-app:latest
+        tags: |
+            ghcr.io/thartigova/learning-app:${{ github.sha }}
+            ghcr.io/thartigova/learning-app:latest
+
+  deploy:
+      needs: build
+      runs-on: ubuntu-latest
+      steps:
+        - uses: azure/login@v2
+          with:
+            client-id: ${{ secrets.AZURE_CLIENT_ID }}
+            tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+            subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        
+        - name: Deploy to Container Apps
+          run: |
+            az extension add --name containerapp --upgrade
+            az containerapp update -n learning-app -g learning-app --image ghcr.io/thartigova/learning-app:${{ github.sha }}
