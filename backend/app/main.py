@@ -5,12 +5,15 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api import auth
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()     
     yield
 
 app = FastAPI(title="Learning App", lifespan=lifespan)
+app.include_router(auth.router)
 
 @app.get("/api/health")
 def health():
