@@ -1,6 +1,27 @@
-import './App.css'
-
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import Layout from './components/Layout'
+import Dashboard from './pages/Dashboard'
+import StudyPlanner from './pages/StudyPlanner'
+import Subjects from './pages/Subjects'
+import Workspace from './pages/Workspace'
+import Settings from './pages/Settings'
+import MockExams from './pages/MockExams'
+import Login from './pages/Login'
 
 export default function App() {
-  return <h1 className='p-8 text-3xl font-bold'>Learning App</h1>
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/planner" element={<StudyPlanner />} />
+          <Route path="/subjects" element={<Subjects />} />
+          <Route path="/subjects/:id" element={<Workspace />} />
+          <Route path="/mock-exams" element={<MockExams />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  )
 }

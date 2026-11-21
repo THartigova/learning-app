@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from app.core.db import init_db
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -13,3 +16,16 @@ app = FastAPI(title="Learning App", lifespan=lifespan)
 def health():
     return {"status": "ok"}
 
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+if STATIC.exists():
+    app.mount("/assets", StaticFiles(directory=STATIC / "assets"), name="assets")
+
+    @app.get("/{full_path:path}")
+    def spa(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404)
+        file = (STATIC / full_path).resolve()
+        if full_path and file.is_file() and STATIC in file.parents:
+            return FileResponse(file)
+        return FileResponse(STATIC / "index.html")

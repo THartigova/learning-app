@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: 'Instrument Sans', system-ui, sans-sarif;
+  --color-paper: #F6F3EC;
+  --color-ink: #1B1A17;
+  --color-muted: #6B675D;
+  --color-line: #D9D4C7;
+  --color-field: #FBFAF6;
+  --color-edge: #B8B2A3;
+  --color-danger: #B3261E;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
