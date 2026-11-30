@@ -1,0 +1,35 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlmodel import Session, select
+
+from app.core.db import get_session
+from app.core.deps import get_current_user
+from app.models.subject import Lesson, Subject
+from app.models.user import User
+from app.schemas.subject import SubjectIn, SubjectOut
+
+router = APIRouter(prefix="/api/subjects", tags=["subjects"])
+
+@router.get("", response_model=list[SubjectOut])
+def list_subjects(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    return session.exec(
+        select(Subject).where(Subject.user_id == user.id).order_by(Subject.name)
+    ).all()
+
+
+@router.post("", response_model=SubjectOut, status_code=201)
+def create_subject(data: SubjectIn, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    subject = Subject(user_id=user.id, name=data.name.strip())
+    session.add(subject)
+    session.commit()
+    session.refresh(subject)
+    return subject
+
+@router.delete("/{subject_id}", status_code=204)
+def delete_subject(subject_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    subject = session.get(Subject, subject_id)
+    if not subject or subject.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Předmět nenalezen")
+    for lesson in session.exec(select(Lesson).where(Lesson.subject_id == subject_id)).all():
+        session.delete(lesson)
+    session.delete(subject)
+    session.commit()
