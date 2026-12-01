@@ -16,7 +16,7 @@ export default function Login() {
 
   if (user) return <Navigate to="/" replace />
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
     setError('')
     setBusy(true)
