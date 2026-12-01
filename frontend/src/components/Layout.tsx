@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, Navigate } from 'react-router-dom'
+import { useAuth } from '../services/AuthContext'
 
 const links = [
   { to: '/', label: 'Přehled' },
@@ -8,6 +9,11 @@ const links = [
 ]
 
 export default function Layout() {
+  const { user, loading, logout } = useAuth()
+
+  if (loading) return null
+  if (!user) return <Navigate to="/login" replace />
+
   return (
     <div className="flex min-h-screen">
       <nav className="flex w-56 shrink-0 flex-col gap-0.5 border-r border-line px-8 py-10">
@@ -31,6 +37,12 @@ export default function Layout() {
             )}
           </NavLink>
         ))}
+
+        <div className="mt-auto text-sm leading-relaxed text-muted">
+          {user.name}
+          <br />
+          <button onClick={logout} className="text-ink underline">Odhlásit se</button>
+        </div>
       </nav>
       <main className="min-w-0 flex-1 px-14 py-12">
         <Outlet />
