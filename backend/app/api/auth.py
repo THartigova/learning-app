@@ -14,13 +14,14 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 SECURE = os.getenv("COOKIE_SECURE") == "1"
 
 def set_cookie(response: Response, user_id: int) -> None:
+    token = create_token(user_id)
     response.set_cookie(
-        create_token(user_id),
+        key="access_token",
+        value=token,
         httponly=True,
         samesite="lax",
-        secure=SECURE,
-        max_age=TOKEN_TTL,
-        path="/",
+        secure=os.getenv("COOKIE_SECURE") == "1",
+        max_age=60 * 60 * 24 * 7,
     )
 
 @router.post("/register", response_model=UserOut, status_code=201)
