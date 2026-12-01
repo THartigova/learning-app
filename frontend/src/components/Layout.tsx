@@ -7,6 +7,7 @@ const links = [
   { to: '/subjects', label: 'Předměty' },
   { to: '/timetable', label: 'Rozvrh'},
   { to: '/settings', label: 'Studijní profil' },
+  { to: '/exams', label: 'Testy' },
 ]
 
 export default function Layout() {

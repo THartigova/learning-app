@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import Session, select
+from sqlmodel import Session, select, delete
 
 from app.core.db import get_session
 from app.core.deps import get_current_user
 from app.models.subject import Lesson, Subject
+from app.models import Lesson, Exam
 from app.models.user import User
 from app.schemas.subject import SubjectIn, SubjectOut
 
@@ -28,8 +29,8 @@ def create_subject(data: SubjectIn, user: User = Depends(get_current_user), sess
 def delete_subject(subject_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
     subject = session.get(Subject, subject_id)
     if not subject or subject.user_id != user.id:
-        raise HTTPException(status_code=404, detail="Předmět nenalezen")
-    for lesson in session.exec(select(Lesson).where(Lesson.subject_id == subject_id)).all():
-        session.delete(lesson)
+        raise HTTPException(404, "Předmět nenalezen")
+    session.exec(delete(Lesson).where(Lesson.subject_id == subject_id))
+    session.exec(delete(Exam).where(Exam.subject_id == subject_id))
     session.delete(subject)
     session.commit()
