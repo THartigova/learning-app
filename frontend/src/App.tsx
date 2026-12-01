@@ -7,21 +7,24 @@ import Workspace from './pages/Workspace'
 import Settings from './pages/Settings'
 import MockExams from './pages/MockExams'
 import Login from './pages/Login'
+import { AuthProvider } from './services/AuthContext'
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route element={<Layout />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/planner" element={<StudyPlanner />} />
-          <Route path="/subjects" element={<Subjects />} />
-          <Route path="/subjects/:id" element={<Workspace />} />
-          <Route path="/mock-exams" element={<MockExams />} />
-          <Route path="/settings" element={<Settings />} />
-        </Route>
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route element={<Layout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/planner" element={<StudyPlanner />} />
+            <Route path="/subjects" element={<Subjects />} />
+            <Route path="/subjects/:id" element={<Workspace />} />
+            <Route path="/mock-exams" element={<MockExams />} />
+            <Route path="/settings" element={<Settings />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }
