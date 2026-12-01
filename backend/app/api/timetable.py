@@ -16,6 +16,16 @@ PROMPT = """Přečti školní rozvrh z obrázku. Vrať POUZE JSON pole, bez text
 weekday: 0 = pondělí ... 4 = pátek. Časy ve formátu HH:MM.
 Pokud čas nepoznáš, odhadni ho podle pořadí hodin. Názvy předmětů piš celé."""
 
+def dedupe(lessons: list[dict]) -> list[dict]:
+    seen, out = set(), []
+    for l in lessons:
+        key = (str(l.get("subject", "")).strip().lower(), l.get("weekday"), l.get("start"), l.get("end"))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(l)
+    return out
+
 @router.post("/parse")
 async def parse(file: UploadFile = File(...), user: User = Depends(get_current_user)):
     if file.content_type not in ("image/png", "image/jpeg"):
@@ -26,7 +36,7 @@ async def parse(file: UploadFile = File(...), user: User = Depends(get_current_u
     text = ask_image(PROMPT, data, file.content_type)
     text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
     try:
-        return {"lessons": json.loads(text)}
+        return {"lessons": dedupe(json.loads(text))}
     except json.JSONDecodeError:
         raise HTTPException(502, "Chyba u LLM: neplatný formát, zkus to znovu")
 
@@ -49,11 +59,16 @@ def confirm(
         for s in session.exec(select(Subject).where(Subject.user_id == user.id)).all()
 
     }
+    seen = set()
 
     for item in data.lessons:
         name = item.subject.strip()
         if not name or not 0 <= item.weekday <= 6:
             continue
+        key = (name.lower(), item.weekday, item.start, item.end)
+        if key in seen:
+            continue
+        seen.add(key)
         subject = subjects.get(name.lower())
         if subject is None:
             subject = Subject(user_id=user.id, name=name)
@@ -65,7 +80,7 @@ def confirm(
             weekday=item.weekday, start=item.start, end=item.end,
         ))
     session.commit()
-    return {"subjects": len(subjects), "lessons": len(data.lessons)}
+    return len(seen)
 
 @router.get("")
 def get_timetable(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
