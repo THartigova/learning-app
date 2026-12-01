@@ -16,3 +16,6 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+
+button:active:not(:disabled) { transform: translateY(1px) ; opacity: .85; }
+button:disabled { opacity: .5; cursor: default; }
