@@ -12,8 +12,7 @@ def get_current_user(
         access_token: str | None = Cookie(default=None),
         session: Session = Depends(get_session),
 ) -> User:
-    actual_token = access_token or token
-    user_id = decode_token(actual_token) if access_token else None
+    user_id = decode_token(access_token) if access_token else None
     user = session.get(User, user_id) if user_id else None
     if not user:
         raise HTTPException(status_code=401, detail="Nepřihlášen")
