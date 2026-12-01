@@ -5,6 +5,8 @@ from dotenv import load_dotenv
 from azure.identity import DefaultAzureCredential
 from azure.ai.projects import AIProjectClient
 
+import base64
+
 load_dotenv()
 
 @lru_cache
@@ -26,3 +28,19 @@ def ask(prompt: str, instructions: str | None = None) -> str:
         **kwargs,
     )
     return response.output_text
+
+def ask_image(prompt: str, image: bytes, mime: str, instructions: str | None = None) -> str:
+    b64 = base64.b64encode(image).decode()
+    kwargs = {"instructions": instructions} if instructions else {}
+    r = _client().responses.create(
+        model=os.environ["FOUNDRY_MODEL"],
+        input=[{
+            "role": "user",
+            "content": [
+                {"type": "input_text", "text": prompt},
+                {"type": "input_image", "image_url": f"data:{mime};base64,{b64}"},
+            ],
+        }],
+        **kwargs,
+    )
+    return r.output_text

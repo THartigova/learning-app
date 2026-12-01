@@ -6,4 +6,12 @@ class SubjectIn(BaseModel):
 class SubjectOut(BaseModel):
     id: int
     name: str
-    
+
+class LessonIn(BaseModel):
+    subject: str
+    weekday: int
+    start: str
+    end: str
+
+class TimetableIn(BaseModel):
+    lessons: list[LessonIn]

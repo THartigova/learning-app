@@ -7,6 +7,7 @@ import Workspace from './pages/Workspace'
 import Settings from './pages/Settings'
 import MockExams from './pages/MockExams'
 import Login from './pages/Login'
+import Timetable from './pages/Timetable'
 import { AuthProvider } from './services/AuthContext'
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="/subjects/:id" element={<Workspace />} />
             <Route path="/mock-exams" element={<MockExams />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path='/timetable' element={<Timetable/>} />
           </Route>
         </Routes>
       </AuthProvider>

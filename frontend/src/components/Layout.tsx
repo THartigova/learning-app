@@ -5,6 +5,7 @@ const links = [
   { to: '/', label: 'Přehled' },
   { to: '/planner', label: 'Plánovač' },
   { to: '/subjects', label: 'Předměty' },
+  { to: '/timetable', label: 'Rozvrh'},
   { to: '/settings', label: 'Studijní profil' },
 ]
 
