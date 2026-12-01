@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, subjects
+from app.api import auth, subjects, timetable
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -15,6 +15,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Learning App", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(subjects.router)
+app.include_router(timetable.router)
 
 @app.get("/api/health")
 def health():
