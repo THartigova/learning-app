@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from "react";
 import { api } from '../services/api'
 
 type Subject = { id: number; name: string }
@@ -27,24 +28,27 @@ export default function Exams() {
 
   async function add(ev: FormEvent) {
     ev.preventDefault()
-    if (subjectId === '' || !title || !date) return
+    if (subjectId === '' || !title || !date) {
         setError('Vyber předmět a vyplň název a datum')
         return
+    }
+    setLoading(true)
+    setError('')
     try {
-      await api('/exams', {
+        await api('/exams', {
         method: 'POST',
         body: JSON.stringify({
-          subject_id: subjectId, title, topics, exam_date: date,
-        }),
-      })
-      setTitle(''); setTopics(''); setDate('')
-      await load()
-    } catch {
-      setError('Test se nepodařilo uložit.')
-    } finally {
-      setLoading(false)
+            subject_id: subjectId, title, topics, exam_date: date,
+            }),
+        })
+        setTitle(''); setTopics(''); setDate('')
+        await load()
+        } catch {
+            setError('Test se nepodařilo uložit.')
+        } finally {
+            setLoading(false)
+        }
     }
-  }
 
   async function remove(id: number) {
     await api(`/exams/${id}`, { method: 'DELETE' })
