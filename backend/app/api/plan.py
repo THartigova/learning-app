@@ -2,12 +2,16 @@ from collections import defaultdict
 from datetime import datetime, date
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
+from pydantic import BaseModel, Field
+
+import json, time
 
 from app.core.db import get_session
 from app.core.deps import get_current_user
 from app.core.planner import make_plan, to_min
+from app.core.llm import ask
 from app.models import User, Exam, Subject, Lesson
 
 router = APIRouter(prefix="/api/plan", tags=["plan"])
@@ -38,3 +42,41 @@ def get_plan(user: User = Depends(get_current_user), session: Session = Depends(
 
     now = datetime.now(ZoneInfo("Europe/Prague"))
     return make_plan(exams, now, busy_for)
+
+
+class SessionIn(BaseModel):
+    subject: str
+    topic: str
+    minutes: int
+
+class DescribeIn(BaseModel):
+    sessions: list[SessionIn] = Field(max_length=20)
+
+
+_last_call: dict[int, float] = {}
+
+PROMPT = """Jsi studijní kouč pro studenta střední školy. Ke každé studijní session napiš
+JEDNU krátkou větu (max 20 slov) s konkrétním úkolem, který student splní za daný čas.
+Piš česky, tykej. Vrať POUZE JSON pole řetězců, ve stejném pořadí a stejné délce jako vstup.
+
+Vstup:
+{items}"""
+
+@router.post("/describe")
+def describe(data: DescribeIn, user: User = Depends(get_current_user)):
+    if time.time() - _last_call.get(user.id, 0) < 20:
+        raise HTTPException(429, "Zkus to zachvilku")
+    _last_call[user.id] = time.time()
+
+    items = "\n".join(
+        f"{i + 1}. {s.subject} – {s.topic} ({s.minutes} min)" for i, s in enumerate(data.sessions)
+    )
+    text = ask(PROMPT.format(items=items)).strip()
+    text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    try:
+        out = json.loads(text)
+    except json.JSONDecodeError:
+        raise HTTPException(502, "AI vrátila neplátný formát odpovědi. Zkuste znovu")
+    if not isinstance(out, list) or len(out) != len(data.sessions):
+        raise HTTPException(502, "AI vrátila špatný popis, zkuste znova")
+    return {"descriptions": [str(x) for x in out]}
