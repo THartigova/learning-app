@@ -4,7 +4,7 @@ from sqlmodel import Session, select, delete
 from app.core.db import get_session
 from app.core.deps import get_current_user
 from app.models.subject import Lesson, Subject
-from app.models import Lesson, Exam
+from app.models import Lesson, Exam, Material
 from app.models.user import User
 from app.schemas.subject import SubjectIn, SubjectOut
 
@@ -31,6 +31,7 @@ def delete_subject(subject_id: int, user: User = Depends(get_current_user), sess
     if not subject or subject.user_id != user.id:
         raise HTTPException(404, "Předmět nenalezen")
     session.exec(delete(Lesson).where(Lesson.subject_id == subject_id))
+    session.exec(delete(Material).where(Material.subject_id == subject_id))
     session.exec(delete(Exam).where(Exam.subject_id == subject_id))
     session.delete(subject)
     session.commit()
