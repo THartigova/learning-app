@@ -25,7 +25,7 @@ export default function Exams() {
 
   useEffect(() => { load() }, [])
 
-  async function add(ev: React.FormEvent) {
+  async function add(ev: FormEvent) {
     ev.preventDefault()
     if (subjectId === '' || !title || !date) return
         setError('Vyber předmět a vyplň název a datum')
