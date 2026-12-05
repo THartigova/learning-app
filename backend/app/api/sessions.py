@@ -6,7 +6,7 @@ from app.core.db import get_session
 from app.core.deps import get_current_user
 from app.core.limits import rate_limit
 from app.core.llm import ask_json
-from app.models import User, Subject, Material
+from app.models import User, Subject, Material, Flashcard
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -58,4 +58,15 @@ def generate(data: GenerateIn, user: User = Depends(get_current_user), session: 
     ]
     if not cards: 
         raise HTTPException(422, "V materiálech k tomuto tématu nic není. Přidej materiál nebo zvol jiné téma")
-    return {"topic": data.topic, "key_points": points, "cards": cards}
+    saved = []
+    for c in cards:
+        f = Flashcard(user_id=user.id, subject_id=data.subject_id,
+                      topic=data.topic, question=c["q"], answer=c["a"])
+        session.add(f)
+        saved.append(f)
+    session.commit()
+    for f in saved:
+        session.refresh(f)
+    return {"topic": data.topic,
+             "key_points": points, 
+             "cards": [{"id": f.id, "q": f.question, "a": f.answer} for f in saved]}
