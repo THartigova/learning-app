@@ -10,6 +10,7 @@ import Timetable from './pages/Timetable'
 import { AuthProvider } from './services/AuthContext'
 import Exams from './pages/Exams'
 import Planner from './pages/Planner'
+import Review from './pages/Review'
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
             <Route path='/timetable' element={<Timetable/>} />
             <Route path='/exams' element={<Exams/>} />
             <Route path='/planner' element={<Planner/>} />
+            <Route path='/review' element={<Review/>} />
           </Route>
         </Routes>
       </AuthProvider>
