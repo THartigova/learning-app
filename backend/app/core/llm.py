@@ -6,6 +6,7 @@ from azure.identity import DefaultAzureCredential
 from azure.ai.projects import AIProjectClient
 
 import base64
+import json
 
 load_dotenv()
 
@@ -44,3 +45,8 @@ def ask_image(prompt: str, image: bytes, mime: str, instructions: str | None = N
         **kwargs,
     )
     return r.output_text
+
+def ask_json(prompt: str, instructions: str | None = None):
+    text = ask(prompt, instructions).strip()
+    text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    return json.loads(text)
