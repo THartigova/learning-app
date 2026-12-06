@@ -11,6 +11,7 @@ import json, time
 from app.core.db import get_session
 from app.core.deps import get_current_user
 from app.core.planner import make_plan, to_min
+from app.core.pace import subject_readiness, plan_for_readiness
 from app.core.llm import ask
 from app.models import User, Exam, Subject, Lesson, CalendarEvent
 
@@ -25,6 +26,7 @@ def get_plan(user: User = Depends(get_current_user), session: Session = Depends(
     ).all()
     exams = [{
         "id": e.id,
+        "subject_id": s.id,
         "subject": s.name,
         "title": e.title,
         "topics": [t.strip() for t in e.topics.split(",") if t.strip()],
@@ -55,11 +57,13 @@ def get_plan(user: User = Depends(get_current_user), session: Session = Depends(
     for l in lessons:
         by_weekday[l.weekday].append((to_min(l.start), to_min(l.end)))
 
-    def busy_for(day: date):
-        return list(by_weekday[day.weekday()])
-
     now = datetime.now(ZoneInfo("Europe/Prague"))
-    return make_plan(exams, now, busy_for)
+
+    def pace_for(ex, days_left):
+        info = subject_readiness(session, user.id, ex["subject_id"], now)
+        n, minutes = plan_for_readiness(info["readiness"], days_left)
+        return n, minutes, info["weak_topics"]
+    return make_plan(exams, now, busy_for, pace_for)
 
 
 class SessionIn(BaseModel):

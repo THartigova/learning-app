@@ -12,7 +12,7 @@ def to_min(t: str) -> int:
 def fmt(m: int) -> str:
     return f"{m // 60:02d}:{m % 60:02d}"
 
-def free_gaps(day: date, busy: list[tuple[int, int]], earliest: int = 0):
+def free_gaps(day: date, busy: list[tuple[int, int]], earliest: int = 0, need: int = SESSION):
     lo, hi = (9 * 60, 20 * 60) if day.weekday() >= 5 else (15 * 60, 20 * 60)
     lo = max(lo, earliest)
     gaps, cur = [], lo
@@ -26,10 +26,10 @@ def free_gaps(day: date, busy: list[tuple[int, int]], earliest: int = 0):
             break
     if cur < hi:
         gaps.append((cur, hi))
-    return [(a, b) for a, b in gaps if b - a >= SESSION]
+    return [(a, b) for a, b in gaps if b - a >= need]
 
 
-def make_plan(exams, now: datetime, busy_for):
+def make_plan(exams, now: datetime, busy_for, pace_for=None):
     today = now.date()
     now_min = now.hour * 60 + now.minute + 15
     sessions = []
@@ -38,16 +38,21 @@ def make_plan(exams, now: datetime, busy_for):
         days = [today + timedelta(d) for d in range((ex["date"] - today).days)]
         if not days:
             continue
-        n = min(5, len(days))
-        topics = ex["topics"] or [ex["title"]]
+        if pace_for:
+            n, minutes, weak = pace_for(ex, len(days))
+        else:
+            n, minutes, weak = 5, SESSION, []
+        n = min(n, len(days))
+        topics = weak or ex["topics"] or [ex["title"]]
         for i in range(n):
             idx = len(days) - 1 if n == 1 else round(i * (len(days) - 1) / (n - 1))
             slot = None
             while idx >= 0 and slot is None:          
                 day = days[idx]
                 used = placed.get(day, [])
-                if len(used) * SESSION < DAY_CAP:
-                    gaps = free_gaps(day, busy_for(day) + used, now_min if day == today else 0)
+                learned = sum(e - s - BREAK for s, e in used)
+                if learned + minutes <= DAY_CAP:
+                    gaps = free_gaps(day, busy_for(day) + used, now_min if day == today else 0, need=minutes)
                     if gaps:
                         slot = (day, gaps[0][0])
                 if slot is None:
@@ -55,15 +60,15 @@ def make_plan(exams, now: datetime, busy_for):
             if slot is None:
                 continue
             day, start = slot
-            placed.setdefault(day, []).append((start, start + SESSION + BREAK))
+            placed.setdefault(day, []).append((start, start + minutes + BREAK))
             last = i == n - 1
             sessions.append({
                 "date": day.isoformat(),
                 "start": fmt(start),
-                "end": fmt(start + SESSION),
+                "end": fmt(start + minutes),
                 "exam_id": ex["id"],
                 "subject": ex["subject"],
                 "topic": "Opakování před testem" if last else topics[i % len(topics)],
-                "minutes": SESSION,
+                "minutes": minutes,
             })
     return sorted(sessions, key=lambda s: (s["date"], s["start"]))
