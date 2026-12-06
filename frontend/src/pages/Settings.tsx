@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 
-type Ev = { id: number; title: string; start: string; end: string }
-type Status = { connected: boolean; last_sync: string | null; events: Ev[] }
+type Feed = { id: number; name: string; last_sync: string | null }
+type Ev = { id: number; title: string; start: string; end: string; calendar: string }
+type Status = { feeds: Feed[]; events: Ev[] }
 
 const asUtc = (s: string) => (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z')
 const fmt = (s: string) =>
@@ -10,14 +11,13 @@ const fmt = (s: string) =>
 
 export default function Settings() {
   const [status, setStatus] = useState<Status | null>(null)
+  const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
 
-  async function load() {
-    setStatus(await api<Status>('/calendar'))
-  }
+  async function load() { setStatus(await api<Status>('/calendar')) }
   useEffect(() => { load() }, [])
 
   async function run(label: string, fn: () => Promise<void>) {
@@ -27,25 +27,26 @@ export default function Settings() {
     finally { setBusy('') }
   }
 
-  const connect = (ev: React.SyntheticEvent) => {
+  const add = (ev: React.SyntheticEvent) => {
     ev.preventDefault()
-    return run('connect', async () => {
-      const r = await api<{ events: number }>('/calendar', { method: 'PUT', body: JSON.stringify({ url }) })
-      setUrl('')                                   // tajná adresa nezůstává ve formuláři
+    return run('add', async () => {
+      const r = await api<{ events: number }>('/calendar', {
+        method: 'POST', body: JSON.stringify({ url, name }),
+      })
+      setUrl(''); setName('')
       setInfo(`Kalendář je připojený, načteno událostí: ${r.events}.`)
       await load()
     })
   }
 
-  const sync = () => run('sync', async () => {
-    const r = await api<{ events: number }>('/calendar/sync', { method: 'POST' })
-    setInfo(`Synchronizováno, událostí: ${r.events}.`)
+  const syncAll = () => run('sync', async () => {
+    const r = await api<{ events: number; failed: string[] }>('/calendar/sync', { method: 'POST' })
+    setInfo(r.failed.length ? `Nepodařilo se: ${r.failed.join(', ')}.` : `Synchronizováno, událostí: ${r.events}.`)
     await load()
   })
 
-  const disconnect = () => run('del', async () => {
-    await api('/calendar', { method: 'DELETE' })
-    setInfo('Kalendář je odpojený.')
+  const remove = (id: number) => run('del', async () => {
+    await api(`/calendar/${id}`, { method: 'DELETE' })
     await load()
   })
 
@@ -55,38 +56,38 @@ export default function Settings() {
     <div>
       <h1>Studijní profil</h1>
 
-      <h2>Kalendář</h2>
+      <h2>Kalendáře</h2>
       <p className="muted">
-        Plánovač se vyhne tvým událostem. Vlož tajnou adresu ve formátu iCal (.ics) z Google, Outlooku nebo iCloudu.
+        Plánovač se vyhne událostem ze všech připojených kalendářů. Vlož tajnou adresu ve formátu iCal (.ics).
         Adresa dává přístup k celému kalendáři, proto ji nikomu nesdílej.
       </p>
 
       {error && <p className="err">{error}</p>}
       {info && <p>{info}</p>}
 
-      {!status.connected ? (
-        <form onSubmit={connect}>
-          <input
-            style={{ flex: '1 1 360px' }}
-            placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
-            value={url}
-            onChange={e => setUrl(e.target.value)}
-          />
-          <button type="submit" disabled={!!busy || url.length < 10}>
-            {busy === 'connect' ? 'Připojuji…' : 'Připojit'}
-          </button>
-        </form>
-      ) : (
+      <form onSubmit={add}>
+        <input placeholder="Název (např. Škola)" value={name} onChange={e => setName(e.target.value)} />
+        <input style={{ flex: '1 1 320px' }} placeholder="https://…/basic.ics" value={url} onChange={e => setUrl(e.target.value)} />
+        <button type="submit" disabled={!!busy || url.length < 10}>
+          {busy === 'add' ? 'Připojuji…' : 'Připojit'}
+        </button>
+      </form>
+
+      {status.feeds.length > 0 && (
         <>
+          <ul>
+            {status.feeds.map(f => (
+              <li key={f.id}>
+                <span><b>{f.name}</b>{f.last_sync ? <span className="muted"> · synchronizováno {fmt(f.last_sync)}</span> : null}</span>
+                <button className="lnk" onClick={() => remove(f.id)} disabled={!!busy}>Odpojit</button>
+              </li>
+            ))}
+          </ul>
           <p>
-            Připojeno{status.last_sync ? ` · poslední synchronizace ${fmt(status.last_sync)}` : ''}
-          </p>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <button className="btn" onClick={sync} disabled={!!busy}>
-              {busy === 'sync' ? 'Synchronizuji…' : 'Synchronizovat'}
+            <button className="btn" onClick={syncAll} disabled={!!busy}>
+              {busy === 'sync' ? 'Synchronizuji…' : 'Synchronizovat vše'}
             </button>
-            <button className="lnk" onClick={disconnect} disabled={!!busy}>Odpojit</button>
-          </div>
+          </p>
 
           <h3>Nejbližší události</h3>
           {status.events.length === 0 ? (
@@ -95,7 +96,7 @@ export default function Settings() {
             <ul>
               {status.events.map(e => (
                 <li key={e.id}>
-                  <span>{e.title}</span>
+                  <span>{e.title} <span className="muted">· {e.calendar}</span></span>
                   <span className="muted">{fmt(e.start)}</span>
                 </li>
               ))}
