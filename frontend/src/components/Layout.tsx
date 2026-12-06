@@ -1,8 +1,16 @@
 import { NavLink, Outlet, Navigate } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
+import { useEffect, useState } from 'react'
 
 export default function Layout() {
   const { user, loading, logout } = useAuth()
+  const [ dark, setDark ] = useState(
+    () => localStorage.getItem("theme") === "dark"
+  );
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
 
   if (loading) return null
   if (!user) return <Navigate to="/login" replace />
@@ -21,6 +29,7 @@ export default function Layout() {
         <div className="me">
           {user.name}<br />
           <button className="lnk" onClick={logout}>Odhlásit se</button>
+          <button className="lnk" onClick={() => setDark(!dark)}>{dark ? "Světlý" : "Tmavý"}</button>
         </div>
       </nav>
       <main className="mn"><Outlet /></main>
