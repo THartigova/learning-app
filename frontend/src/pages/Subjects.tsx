@@ -54,7 +54,7 @@ export default function Subjects() {
             <Link to={`/subjects/${s.id}`} className="text-lg font-medium hover:underline">
               {s.name}
             </Link>
-            <button onClick={() => remove(s.id)} className="text-sm text-muted hover:text-danger">
+            <button className="lnk hover:text-danger" onClick={() => remove(s.id)} >
               Smazat
             </button>
           </li>

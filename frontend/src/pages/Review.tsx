@@ -56,7 +56,7 @@ export default function Review() {
     <div>
       <h1>Opakování</h1>
 
-      <div>
+      <div className='seg'>
         <button onClick={() => setMode('due')} disabled={mode === 'due'}>Na řadě</button>
         <button onClick={() => setMode('all')} disabled={mode === 'all'}>Procvičit vše</button>
       </div>
@@ -74,21 +74,23 @@ export default function Review() {
 
       {!loading && card && (
         <div>
-          <p>{index + 1} z {cards.length} · {card.topic}</p>
-          <h2>{card.q}</h2>
+          <p className="muted">{index + 1} z {cards.length} · {card.topic}</p>
+          <h2 className="q">{card.q}</h2>
 
           {!revealed ? (
-            <button onClick={() => setRevealed(true)}>Ukázat odpověď</button>
+            <button className="btn" onClick={() => setRevealed(true)}>Ukázat odpověď</button>
           ) : (
             <>
-              <p>{card.a}</p>
-              {mode === 'due' ? (
-                RATINGS.map(r => (
-                  <button key={r.value} onClick={() => rate(r.value)} disabled={busy}>{r.label}</button>
-                ))
-              ) : (
-                <button onClick={next}>Další</button>
-              )}
+              <p style={{ fontSize: 20, lineHeight: 1.5 }}>{card.a}</p>
+              <div className="ratings">
+                {mode === 'due' ? (
+                  RATINGS.map(r => (
+                    <button key={r.value} onClick={() => rate(r.value)} disabled={busy}>{r.label}</button>
+                  ))
+                ) : (
+                  <button className="btn" onClick={next}>Další</button>
+                )}
+              </div>
             </>
           )}
         </div>
