@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../services/api'
 import { useAuth } from '../services/AuthContext'  
+import Kapka from "../components/Kapka";
 
 type Session = { date: string; start: string; end: string; subject: string; topic: string; minutes: number }
 type Lesson = { weekday: number; start: string; end: string }
@@ -57,6 +58,9 @@ export default function Dashboard() {
   rows.sort((a, b) => a.start.localeCompare(b.start))
   const nowIdx = rows.findIndex(r => r.start > nowHM)           
 
+  // dnešní sessions pro hlavičku
+  const sessionsToday = plan.filter(s => s.date === today)
+
   // další session
   const next = plan.find(s => s.date > today || (s.date === today && s.start > nowHM))
   const nextWhen = (s: Session) => {
@@ -70,16 +74,30 @@ export default function Dashboard() {
   const weekCount = plan.filter(s => s.date <= iso(sunday)).length
 
   const upcomingExams = exams.filter(e => daysTo(e.exam_date) >= 0)
+  const nearestExamDays = upcomingExams.length > 0 ? daysTo(upcomingExams[0].exam_date) : 999
+
+  const say =
+    nearestExamDays === 0 ? "Dnes píšeš test! Dýchej, zvládneš to."
+    : nearestExamDays === 1 ? "Zítra test! Dneska to dáme za hodinku."
+    : nearestExamDays <= 3 ? `Za ${nearestExamDays} dny test. Jedeme naplno.`
+    : "Klid, času je dost. Dáme dneska pár karet?";
+
   const hour = now.getHours()
   const greeting = hour < 9 ? 'Dobré ráno' : hour < 18 ? 'Dobrý den' : 'Dobrý večer'
-  const bigDate = cap(now.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' }))
 
   return (
     <div>
       <div className="dash-head">
         <div>
           <div className="muted">{greeting}{user?.name ? ` · ${user.name}` : ''}</div>
-          <h1>{bigDate}</h1>
+          
+          <div className="flex items-center gap-4 my-2">
+            <Kapka />
+            <div className="bub text-sm font-medium">{say}</div>
+          </div>
+          <h1 className="serif-h">
+            Dnes ti stačí <span className="mark">{sessionsToday.length} {sessionsToday.length === 1 ? "session" : "sessions"}</span>.
+          </h1>
         </div>
         <div className="muted">Tento týden: <b style={{ color: 'var(--color-ink)' }}>{weekCount}</b> sessions v plánu</div>
       </div>
