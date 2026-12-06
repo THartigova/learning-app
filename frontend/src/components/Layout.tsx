@@ -1,16 +1,6 @@
 import { NavLink, Outlet, Navigate } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
 
-const links = [
-  { to: '/', label: 'Přehled' },
-  { to: '/planner', label: 'Plánovač' },
-  { to: '/subjects', label: 'Předměty' },
-  { to: '/timetable', label: 'Rozvrh'},
-  { to: '/settings', label: 'Studijní profil' },
-  { to: '/exams', label: 'Testy' },
-  { to: '/review', label: 'Opakování' }
-]
-
 export default function Layout() {
   const { user, loading, logout } = useAuth()
 
