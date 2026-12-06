@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import datetime, date
+from datetime import datetime, date, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,7 +12,7 @@ from app.core.db import get_session
 from app.core.deps import get_current_user
 from app.core.planner import make_plan, to_min
 from app.core.llm import ask
-from app.models import User, Exam, Subject, Lesson
+from app.models import User, Exam, Subject, Lesson, CalendarEvent
 
 router = APIRouter(prefix="/api/plan", tags=["plan"])
 
@@ -33,6 +33,24 @@ def get_plan(user: User = Depends(get_current_user), session: Session = Depends(
 
     lessons = session.exec(select(Lesson).where(Lesson.user_id == user.id)).all()
     by_weekday = defaultdict(list)
+    TZ = ZoneInfo("Europe/Prague")
+    by_date = defaultdict(list)
+    events = session.exec(select(CalendarEvent).where(CalendarEvent.user_id == user.id)).all()
+    for ev in events:
+        s, e = ev.start, ev.end
+        if s.tzinfo is None: s = s.replace(tzinfo=timezone.utc)
+        if e.tzinfo is None: e = e.replace(tzinfo=timezone.utc)
+        s, e = s.astimezone(TZ), e.astimezone(TZ)
+        d = s.date()
+        while d <= e.date():
+            lo = s.hour * 60 + s.minute if d == s.date() else 0
+            hi = e.hour * 60 + e.minute if d == e.date() else 24 * 60
+            if hi > lo:
+                by_date[d].append((lo, hi))
+            d += timedelta(days=1)
+
+    def busy_for(day: date):
+        return list(by_weekday[day.weekday()]) + by_date[day]
 
     for l in lessons:
         by_weekday[l.weekday].append((to_min(l.start), to_min(l.end)))

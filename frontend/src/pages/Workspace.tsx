@@ -70,7 +70,7 @@ export default function Workspace() {
         {materials.map(m => (
           <li key={m.id}>
             {m.title} ({m.chars} znaků)
-            <button onClick={() => remove(m.id)}>Smazat</button>
+            <button className='lnk' onClick={() => remove(m.id)}>Smazat</button>
           </li>
         ))}
       </ul>

@@ -5,6 +5,9 @@ import { api } from '../services/api'
 type Subject = { id: number; name: string }
 type Exam = { id: number; subject_id: number; title: string; topics: string; exam_date: string }
 
+const fmtDate = (iso: string) =>
+    new Date(iso + "T00:00:00").toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric" })
+
 export default function Exams() {
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [exams, setExams] = useState<Exam[]>([])
@@ -76,8 +79,8 @@ export default function Exams() {
       <ul>
         {exams.map(x => (
           <li key={x.id}>
-            {x.exam_date} · {nameOf(x.subject_id)} · {x.title}
-            <button onClick={() => remove(x.id)}>Smazat</button>
+            {fmtDate(x.exam_date)} · {nameOf(x.subject_id)} · {x.title}
+            <button className='lnk' onClick={() => remove(x.id)}>Smazat</button>
           </li>
         ))}
       </ul>
