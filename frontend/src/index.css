@@ -181,4 +181,27 @@
   .bub::before { content: ""; position: absolute; left: -9px; top: 18px; width: 14px; height: 14px;
          background: var(--color-card); border-left: 1.5px solid var(--color-ink);
          border-bottom: 1.5px solid var(--color-ink); transform: rotate(45deg); }
+
+    .chat { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+    .msg { max-width: 82%; padding: 10px 14px; border-radius: 12px; line-height: 1.45; border: 1.5px solid var(--color-ink); }
+    .msg.ai { background: var(--color-card); align-self: flex-start; }
+    .msg.me { background: var(--color-s1); align-self: flex-end; }
+    .fb-col { border-left: 1.5px solid var(--color-line); padding-left: 24px; display: grid; gap: 18px; align-content: start; }
+    .fb-col ul { margin: 6px 0 0; }
+    .fb-col li { border: 0; padding: 4px 0; display: list-item; list-style: disc inside; }
+    .fb-tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+
+
+      /* zkušební test */
+  .opt { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 12px 16px; min-height: 0; font-weight: 500; border: 1.5px solid var(--color-line); background: var(--color-card); }
+  .opt:hover:not(:disabled) { border-color: var(--color-ink); background: var(--color-card); }
+  .opt.sel { border-color: var(--color-ink); background: var(--color-s1); font-weight: 700; }
+  .opt.right { border-color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 14%, var(--color-card)); }
+  .opt.wrong { border-color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 12%, var(--color-card)); }
+  .qnums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+  .qn { min-height: 38px; padding: 0; box-shadow: none; }
+  .qn.done { background: var(--color-s1); }
+  .qn.cur { background: var(--color-ink); color: var(--color-paper); }
+  .timer { font: 500 40px/1 var(--font-serif); font-variant-numeric: tabular-nums; }
+  .timer.low { color: var(--color-danger); }
 }
