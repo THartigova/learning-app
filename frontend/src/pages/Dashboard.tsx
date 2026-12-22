@@ -87,26 +87,13 @@ export default function Dashboard() {
   const firstFuture = today.findIndex((s) => toMin(s.end) > nowMin);
   const nowIdx = firstFuture === -1 ? today.length : firstFuture;
 
-  const say =
-    nextExamDays === 0 ? "Dnes píšeš test! Dýchej, zvládneš to."
-    : nextExamDays === 1 ? "Zítra test! Dneska to dáme."
-    : nextExamDays !== null && nextExamDays <= 3 ? `Za ${nextExamDays} dny test. Jedeme naplno.`
-    : today.length === 0 ? "Dneska je volno. Dáme pár karet?"
-    : "Klid, času je dost. Pojďme na to postupně.";
-
   return (
     <div>
       <div className="dash-head">
-        <div className="hello">
-          <Kapka />
-          <div className="bub">{say}</div>
-        </div>
+        
         {log && (
           <div style={{ textAlign: "right" }}>
-            <div className="lbl">Série</div>
-            <div className="hand" style={{ fontSize: 32 }}>
-              {log.streak} {daysWord(log.streak)}
-            </div>
+
           </div>
         )}
       </div>

@@ -125,7 +125,7 @@ export default function Review() {
       )}
 
       {finished && (
-        <div className="card" style={{ maxWidth: 680 }}>
+        <div className="card" style={{ maxWidth: 860, margin: '16px auto' }}>
           <h2 style={{ marginTop: 0 }}>Hotovo</h2>
           <p>Prošla jsi {list.length} {list.length === 1 ? 'kartičku' : list.length <= 4 ? 'kartičky' : 'kartiček'}.</p>
           <button className="btn" onClick={() => { setIndex(0); setRevealed(false) }}>Projít znovu</button>
@@ -133,20 +133,28 @@ export default function Review() {
       )}
 
       {!loading && card && (
-        <div style={{ maxWidth: 680 }}>
-          <div className="pg" style={{ marginBottom: 8 }}><b style={{ width: `${(index / list.length) * 100}%` }} /></div>
+        <div style={{ maxWidth: 860, margin: '16px auto' }}>
+          <div className="pg" style={{ marginBottom: 8 }}>
+            <b style={{ width: `${(index / list.length) * 100}%` }} />
+          </div>
           <p className="muted">{index + 1} z {list.length} · {card.topic}</p>
 
-          <div className="rface">
+          <div className="rface" style={{ maxWidth: '100%', minHeight: 280, padding: '36px 32px' }}>
             <div>
               <div className="lbl">{revealed ? 'Odpověď' : 'Otázka'}</div>
-              {revealed ? <p className="ans">{card.a}</p> : <h2 className="q">{card.q}</h2>}
+              {revealed ? (
+                <p className="ans" style={{ fontSize: 22 }}>{card.a}</p>
+              ) : (
+                <h2 className="q" style={{ textTransform: 'none', fontSize: 30 }}>{card.q}</h2>
+              )}
             </div>
           </div>
 
-          <div className="ratings">
+          <div className="ratings" style={{ justifyContent: 'center' }}>
             {!revealed ? (
-              <button className="btn" onClick={() => setRevealed(true)}>Ukázat odpověď</button>
+              <button className="btn" onClick={() => setRevealed(true)}>
+                Ukázat odpověď <kbd style={{ font: '500 11px monospace', opacity: 0.75, marginLeft: 8 }}>Mezerník</kbd>
+              </button>
             ) : mode === 'due' ? (
               RATINGS.map((r) => (
                 <button key={r.value} onClick={() => rate(r.value)} disabled={busy}>
