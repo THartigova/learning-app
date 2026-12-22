@@ -2,13 +2,6 @@ import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
 import { useEffect, useRef, useState } from 'react'
 
-const PALETTES: [string, string][] = [
-  ['sage', 'Šalvěj'],
-  ['terra', 'Terakota'],
-  ['ocean', 'Oceán'],
-  ['mono', 'Černobílá'],
-]
-
 const MAIN = [
   { to: '/', label: 'Přehled', end: true },
   { to: '/planner', label: 'Plánovač' },
@@ -35,24 +28,11 @@ export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  const [palette, setPalette] = useState(() => {
-    try {
-      return localStorage.getItem('palette') || 'sage'
-    } catch {
-      return 'sage'
-    }
-  })
-
   useEffect(() => {
-    document.documentElement.dataset.palette = palette
-    try {
-      localStorage.setItem('palette', palette)
-    } catch {
-      /* ignoruj */
-    }
-  }, [palette])
+    document.documentElement.dataset.palette = 'mono'
+  }, [])
 
-  const [dark, setDark] = useState(() => {
+  const [dark] = useState(() => {
     try {
       return localStorage.getItem('theme') === 'dark'
     } catch {
@@ -269,18 +249,6 @@ export default function Layout() {
             </span>
           </button>
 
-          <select
-            value={palette}
-            aria-label="Barevná paleta"
-            style={{ minHeight: 34, marginTop: 8, width: '100%' }}
-            onChange={(e) => setPalette(e.target.value)}
-          >
-            {PALETTES.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
         </div>
       </nav>
 
