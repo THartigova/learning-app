@@ -2,8 +2,7 @@ import os
 from functools import lru_cache
 
 from dotenv import load_dotenv
-from azure.identity import DefaultAzureCredential
-from azure.ai.projects import AIProjectClient
+from openai import AzureOpenAI
 
 import base64
 import json
@@ -11,12 +10,32 @@ import json
 load_dotenv()
 
 @lru_cache
-def _client():
-    project = AIProjectClient(
-        endpoint=os.environ["FOUNDRY_ENDPOINT"],
-        credential=DefaultAzureCredential(),
+def _client() -> AzureOpenAI:
+    endpoint = (
+        os.environ.get("AZURE_OPENAI_ENDPOINT")
+        or os.environ.get("FOUNDRY_ENDPOINT")
+        or ""
+    ).strip()
+    api_key = (
+        os.environ.get("AZURE_OPENAI_API_KEY")
+        or os.environ.get("FOUNDRY_API_KEY")
+        or ""
+    ).strip()
+    api_version = os.environ.get("AZURE_OPENAI_API_VERSION", "2025-04-01-preview").strip()
+
+    if not endpoint:
+        raise RuntimeError("Chybí AZURE_OPENAI_ENDPOINT nebo FOUNDRY_ENDPOINT.")
+    if not api_key:
+        raise RuntimeError("Chybí AZURE_OPENAI_API_KEY nebo FOUNDRY_API_KEY.")
+
+    return AzureOpenAI(
+        api_key=api_key,
+        azure_endpoint=endpoint,
+        api_version=api_version,
     )
-    return project.get_openai_client()
+
+def _model() -> str:
+    return os.environ["FOUNDRY_MODEL"].strip()
 
 def ask(prompt: str, instructions: str | None = None) -> str:
     kwargs = {}
@@ -24,7 +43,7 @@ def ask(prompt: str, instructions: str | None = None) -> str:
         kwargs["instructions"] = instructions
 
     response = _client().responses.create(
-        model=os.environ["FOUNDRY_MODEL"],
+        model=_model(),
         input=prompt,
         **kwargs,
     )
@@ -34,7 +53,7 @@ def ask_image(prompt: str, image: bytes, mime: str, instructions: str | None = N
     b64 = base64.b64encode(image).decode()
     kwargs = {"instructions": instructions} if instructions else {}
     r = _client().responses.create(
-        model=os.environ["FOUNDRY_MODEL"],
+        model=_model(),
         input=[{
             "role": "user",
             "content": [
