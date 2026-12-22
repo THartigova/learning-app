@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../services/api";
+import { useSearchParams } from "react-router-dom";
 
 type Subject = { id: number; name: string };
 type Msg = { role: "ai" | "user"; text: string };
@@ -7,8 +8,8 @@ type Turn = { question: string; clear: string[]; unclear: string[]; missing: str
 
 export default function Feynman() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [subjectId, setSubjectId] = useState<number | "">("");
   const [topic, setTopic] = useState("");
+  const [topics, setTopics] = useState<string[]>([]);
   const [history, setHistory] = useState<Msg[]>([]);
   const [fb, setFb] = useState<Turn | null>(null);
   const [text, setText] = useState("");
@@ -17,15 +18,42 @@ export default function Feynman() {
   const [finished, setFinished] = useState("");
   const startedAt = useRef<number>(0);
   const started = history.length > 0;
+  const [sp] = useSearchParams();
+  const initial = sp.get("subject") ? Number(sp.get("subject")) : "";
+  const [subjectId, setSubjectId] = useState<number | "">(initial);
 
   useEffect(() => {
     api<Subject[]>("/subjects").then(setSubjects).catch(() => setError("Nepodařilo se načíst předměty."));
   }, []);
 
+  useEffect(() => {
+    setTopics([]);
+    setTopic("");
+    if (subjectId === "") return;
+    Promise.all([
+      api<{ subject_id: number; topics: string[] | string }[]>("/exams").catch(() => []),
+      api<{ title: string; subject_id?: number }[]>("/materials").catch(() => []),
+    ]).then(([exams, mats]) => {
+      const fromExams = exams
+        .filter((e) => e.subject_id === subjectId)
+        .flatMap((e) => (Array.isArray(e.topics) ? e.topics : String(e.topics ?? "").split(",")))
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const fromMats = mats
+        .filter((m) => m.subject_id === subjectId)
+        .map((m) => m.title)
+        .filter(Boolean);
+      setTopics([...new Set([...fromExams, ...fromMats])]);
+    });
+  }, [subjectId]);
+
+  const subjectName = subjects.find((s) => s.id === subjectId)?.name ?? "";
+  const effectiveTopic = topic.trim() || subjectName;
+
   async function turn(h: Msg[]) {
     const res = await api<Turn>("/feynman/turn", {
       method: "POST",
-      body: JSON.stringify({ subject_id: subjectId, topic, history: h }),
+      body: JSON.stringify({ subject_id: subjectId, topic: effectiveTopic, history: h }),
     });
     setHistory([...h, { role: "ai", text: res.question }]);
     if (h.length > 0) setFb(res);
@@ -33,7 +61,7 @@ export default function Feynman() {
 
   async function start(e: React.SyntheticEvent) {
     e.preventDefault();
-    if (subjectId === "" || topic.trim().length < 2) return;
+    if (subjectId === "") return;
     setBusy(true);
     setError("");
     setFinished("");
@@ -87,22 +115,30 @@ export default function Feynman() {
       <p className="muted">Vysvětli téma jednoduše, jako bys ho učila kamaráda. AI se bude ptát, kde ti to ještě drhne.</p>
 
       {!started && (
-        <form onSubmit={start}>
+        <form onSubmit={start} style={{ display: "block" }}>
           <select value={subjectId} onChange={(e) => setSubjectId(e.target.value ? Number(e.target.value) : "")}>
             <option value="">Vyber předmět…</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
+            {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
-          <input
-            placeholder="Téma, např. IP adresy"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            maxLength={120}
-          />
-          <button type="submit" disabled={busy || subjectId === "" || topic.trim().length < 2}>
-            {busy ? "Připravuji…" : "Začít"}
-          </button>
+
+          {subjectId !== "" && (
+            <>
+              <h2>Téma</h2>
+              <div className="chips">
+                <button type="button" className={"chip" + (topic === "" ? " on" : "")} onClick={() => setTopic("")}>
+                  Celý předmět
+                </button>
+                {topics.map((t) => (
+                  <button type="button" key={t} className={"chip" + (topic === t ? " on" : "")} onClick={() => setTopic(t)}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <input placeholder="nebo vlastní téma" value={topics.includes(topic) ? "" : topic}
+                     onChange={(e) => setTopic(e.target.value)} maxLength={120} />
+            </>
+          )}
+          <p><button type="submit" disabled={busy || subjectId === ""}>{busy ? "Připravuji…" : "Začít"}</button></p>
         </form>
       )}
 
@@ -112,7 +148,7 @@ export default function Feynman() {
       {started && (
         <div className="dash">
           <div>
-            <div className="lbl">{topic}</div>
+            <div className="lbl">{effectiveTopic}</div>
             <div className="chat">
               {history.map((m, i) => (
                 <div key={i} className={"msg " + (m.role === "ai" ? "ai" : "me")}>{m.text}</div>

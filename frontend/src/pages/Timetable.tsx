@@ -3,19 +3,63 @@ import { api } from '../services/api'
 
 type Lesson = { subject: string; weekday: number; start: string; end: string }
 type Saved = Lesson & { id: number }
+type Subject = { id: number; name: string }
+type Placed = { l: Saved; lane: number; lanes: number }
+
 const DAYS = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne']
+const COLORS = ['#4B49D6', '#C97A06', '#2F7D4F', '#B8408A', '#0E7C86', '#8A5A2B']
+const PX = 1.5 
+
+const toMin = (t: string) => {
+  const [h, m] = t.split(':')
+  return Number(h) * 60 + Number(m)
+}
+
+function layout(day: Saved[]): Placed[] {
+  const sorted = [...day].sort((a, b) => toMin(a.start) - toMin(b.start) || toMin(a.end) - toMin(b.end))
+  const out: Placed[] = []
+  let cluster: { l: Saved; lane: number }[] = []
+  let clusterEnd = -1
+  const flush = () => {
+    const lanes = Math.max(1, ...cluster.map((c) => c.lane + 1))
+    cluster.forEach((c) => out.push({ ...c, lanes }))
+    cluster = []
+  }
+  for (const l of sorted) {
+    const s = toMin(l.start)
+    if (cluster.length && s >= clusterEnd) {
+      flush()
+      clusterEnd = -1
+    }
+    const used = cluster.filter((c) => toMin(c.l.end) > s).map((c) => c.lane)
+    let lane = 0
+    while (used.includes(lane)) lane++
+    cluster.push({ l, lane })
+    clusterEnd = Math.max(clusterEnd, toMin(l.end))
+  }
+  flush()
+  return out
+}
 
 export default function Timetable() {
-  const [lessons, setLessons] = useState<Lesson[] | null>(null)   
-  const [saved, setSaved] = useState<Saved[]>([])                 
+  const [lessons, setLessons] = useState<Lesson[] | null>(null)
+  const [saved, setSaved] = useState<Saved[]>([])
+  const [subjects, setSubjects] = useState<Subject[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   async function loadSaved() {
-    setSaved(await api<Saved[]>('/timetable'))
+    try {
+      setSaved(await api<Saved[]>('/timetable'))
+    } catch {
+      setError('Rozvrh se nepodařilo načíst.')
+    }
   }
 
-  useEffect(() => { loadSaved() }, [])
+  useEffect(() => {
+    loadSaved()
+    api<Subject[]>('/subjects').then(setSubjects).catch(() => {})
+  }, [])
 
   async function upload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -24,10 +68,7 @@ export default function Timetable() {
     try {
       const form = new FormData()
       form.append('file', file)
-      const res = await api<{ lessons: Lesson[] }>('/timetable/parse', {
-        method: 'POST',
-        body: form,
-      })
+      const res = await api<{ lessons: Lesson[] }>('/timetable/parse', { method: 'POST', body: form })
       setLessons(res.lessons)
     } catch {
       setError('Rozvrh se nepodařilo přečíst. Zkus ostřejší fotku.')
@@ -39,10 +80,7 @@ export default function Timetable() {
   async function confirm() {
     setLoading(true); setError('')
     try {
-      await api('/timetable/confirm', {
-        method: 'POST',
-        body: JSON.stringify({ lessons }),
-      })
+      await api('/timetable/confirm', { method: 'POST', body: JSON.stringify({ lessons }) })
       setLessons(null)
       await loadSaved()
     } catch {
@@ -56,18 +94,41 @@ export default function Timetable() {
     setLessons(lessons!.filter((_, idx) => idx !== i))
   }
 
+  const colorOf = (name: string) => {
+    const i = subjects.findIndex((s) => s.name === name)
+    if (i >= 0) return COLORS[i % COLORS.length]
+    let h = 0
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997
+    return COLORS[h % COLORS.length]
+  }
+
+  const hasWeekend = saved.some((l) => l.weekday >= 5)
+  const nDays = hasWeekend ? 7 : 5
+  const startMin = saved.length ? Math.floor(Math.min(...saved.map((l) => toMin(l.start))) / 60) * 60 : 8 * 60
+  const endMin = saved.length ? Math.ceil(Math.max(...saved.map((l) => toMin(l.end))) / 60) * 60 : 16 * 60
+  const height = (endMin - startMin) * PX
+  const hours: number[] = []
+  for (let m = startMin; m <= endMin; m += 60) hours.push(m)
+
+  const now = new Date()
+  const todayIdx = (now.getDay() + 6) % 7
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+
   return (
     <div>
       <h1>Rozvrh</h1>
+      {error && <p className="err">{error}</p>}
+      {loading && <p className="muted">Pracuji, chvilku to trvá…</p>}
 
-      {!lessons && (
-        <input type="file" accept="image/png,image/jpeg" onChange={upload} disabled={loading} />
+      {!lessons && saved.length === 0 && (
+        <>
+          <p className="muted">Nahraj fotku rozvrhu a AI z ní vytvoří předměty.</p>
+          <input type="file" accept="image/png,image/jpeg" onChange={upload} disabled={loading} />
+        </>
       )}
-      {loading && <p>Pracuji, chvilku to trvá…</p>}
-      {error && <p>{error}</p>}
 
       {lessons && (
-        <>
+        <div className="card">
           <h2>Zkontroluj návrh</h2>
           <table>
             <tbody>
@@ -76,28 +137,67 @@ export default function Timetable() {
                   <td>{DAYS[l.weekday]}</td>
                   <td>{l.start}–{l.end}</td>
                   <td>{l.subject}</td>
-                  <td><button onClick={() => remove(i)}>Smazat</button></td>
+                  <td><button className="lnk" onClick={() => remove(i)}>Smazat</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <button onClick={confirm} disabled={loading}>Potvrdit a uložit</button>
-          <button onClick={() => setLessons(null)}>Zkusit jinou fotku</button>
-        </>
+          <button className="btn" onClick={confirm} disabled={loading}>Potvrdit a uložit</button>{' '}
+          <button className="lnk" onClick={() => setLessons(null)}>Zkusit jinou fotku</button>
+        </div>
       )}
 
       {!lessons && saved.length > 0 && (
-        <div>
-          <h2>Tvůj rozvrh</h2>
-          {DAYS.slice(0, 5).map((d, i) => (
-            <div key={d}>
-              <h3>{d}</h3>
-              {saved.filter(l => l.weekday === i).map(l => (
-                <div key={l.id}>{l.start}–{l.end} · {l.subject}</div>
+        <>
+          <div className="tt" style={{ gridTemplateColumns: `52px repeat(${nDays}, minmax(0, 1fr))` }}>
+            <div className="tt-corner" />
+            {DAYS.slice(0, nDays).map((d, i) => (
+              <div key={d} className={'tt-h' + (i === todayIdx ? ' today' : '')}>{d}</div>
+            ))}
+
+            <div className="tt-time" style={{ height }}>
+              {hours.map((m) => (
+                <span key={m} style={{ top: (m - startMin) * PX }}>{String(m / 60).padStart(2, '0')}:00</span>
               ))}
             </div>
-          ))}
-        </div>
+
+            {DAYS.slice(0, nDays).map((d, i) => (
+              <div key={d} className={'tt-col' + (i === todayIdx ? ' today' : '')} style={{ height }}>
+                {hours.map((m) => (
+                  <div key={m} className="tt-line" style={{ top: (m - startMin) * PX }} />
+                ))}
+                {layout(saved.filter((l) => l.weekday === i)).map(({ l, lane, lanes }) => {
+                  const c = colorOf(l.subject)
+                  return (
+                    <div
+                      key={l.id}
+                      className="tt-les"
+                      style={{
+                        top: (toMin(l.start) - startMin) * PX,
+                        height: (toMin(l.end) - toMin(l.start)) * PX - 2,
+                        left: `calc(${(lane / lanes) * 100}% + 2px)`,
+                        width: `calc(${100 / lanes}% - 4px)`,
+                        borderColor: c,
+                        background: `color-mix(in srgb, ${c} 18%, var(--color-card))`,
+                      }}
+                    >
+                      <b>{l.subject}</b>
+                      <small>{l.start}–{l.end}</small>
+                    </div>
+                  )
+                })}
+                {i === todayIdx && nowMin >= startMin && nowMin <= endMin && (
+                  <div className="tt-now" style={{ top: (nowMin - startMin) * PX }} />
+                )}
+              </div>
+            ))}
+          </div>
+
+          <details>
+            <summary className="muted" style={{ cursor: 'pointer' }}>Nahrát nový rozvrh</summary>
+            <p><input type="file" accept="image/png,image/jpeg" onChange={upload} disabled={loading} /></p>
+          </details>
+        </>
       )}
     </div>
   )
