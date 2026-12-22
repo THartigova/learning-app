@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
+import ProtectedRoute from './components/ProtectedRoute'
 import Dashboard from './pages/Dashboard'
 import Subjects from './pages/Subjects'
 import Workspace from './pages/Workspace'
@@ -21,19 +22,25 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route element={<Layout />}>
+          <Route
+            element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
             <Route path="/" element={<Dashboard />} />
             <Route path="/subjects" element={<Subjects />} />
             <Route path="/subjects/:id" element={<Workspace />} />
             <Route path="/mock-exams" element={<MockExams />} />
             <Route path="/settings" element={<Settings />} />
-            <Route path='/timetable' element={<Timetable/>} />
-            <Route path='/exams' element={<Exams/>} />
-            <Route path='/planner' element={<Planner/>} />
-            <Route path='/review' element={<Review/>} />
-            <Route path='/feynman' element={<Feynman/>} />
-            <Route path='/mock' element={<Mock/>} />
-            <Route path='/pomodoro' element={<Pomodoro/>} />
+            <Route path="/timetable" element={<Timetable />} />
+            <Route path="/exams" element={<Exams />} />
+            <Route path="/planner" element={<Planner />} />
+            <Route path="/review" element={<Review />} />
+            <Route path="/feynman" element={<Feynman />} />
+            <Route path="/mock" element={<Mock />} />
+            <Route path="/pomodoro" element={<Pomodoro />} />
           </Route>
         </Routes>
       </AuthProvider>

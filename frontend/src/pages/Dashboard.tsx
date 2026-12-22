@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../services/api";
-import Kapka from "../components/Kapka";
 
 type Session = { date: string; start: string; end: string; exam_id: number; subject: string; topic: string; minutes: number };
 type Exam = { id: number; subject_id: number; title: string; exam_date: string };
@@ -79,7 +78,6 @@ export default function Dashboard() {
     .sort((a, b) => a.exam_date.localeCompare(b.exam_date));
   const daysTo = (iso: string) =>
     Math.round((new Date(iso + "T00:00:00").getTime() - new Date(todayIso + "T00:00:00").getTime()) / 86400000);
-  const nextExamDays = upcoming.length ? daysTo(upcoming[0].exam_date) : null;
   const subjectName = (id: number) => subjects.find((s) => s.id === id)?.name ?? "";
 
   const today = sessions.filter((s) => s.date === todayIso).sort((a, b) => a.start.localeCompare(b.start));

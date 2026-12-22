@@ -2,13 +2,6 @@ import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
 import { useEffect, useRef, useState } from 'react'
 
-const PALETTES: [string, string][] = [
-  ['sage', 'Šalvěj'],
-  ['terra', 'Terakota'],
-  ['ocean', 'Oceán'],
-  ['mono', 'Černobílá'],
-]
-
 const MAIN = [
   { to: '/', label: 'Přehled', end: true },
   { to: '/planner', label: 'Plánovač' },
@@ -35,39 +28,16 @@ export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  const [palette, setPalette] = useState(() => {
-    try {
-      return localStorage.getItem('palette') || 'sage'
-    } catch {
-      return 'sage'
-    }
-  })
-
   useEffect(() => {
-    document.documentElement.dataset.palette = palette
+    document.documentElement.dataset.theme = 'light'
+    document.documentElement.removeAttribute('data-palette')
     try {
-      localStorage.setItem('palette', palette)
+      localStorage.setItem('theme', 'light')
+      localStorage.removeItem('palette')
     } catch {
       /* ignoruj */
     }
-  }, [palette])
-
-  const [dark, setDark] = useState(() => {
-    try {
-      return localStorage.getItem('theme') === 'dark'
-    } catch {
-      return false
-    }
-  })
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    try {
-      localStorage.setItem('theme', dark ? 'dark' : 'light')
-    } catch {
-      /* ignoruj */
-    }
-  }, [dark])
+  }, [])
 
   const [menu, setMenu] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -268,19 +238,6 @@ export default function Layout() {
               {displayName}
             </span>
           </button>
-
-          <select
-            value={palette}
-            aria-label="Barevná paleta"
-            style={{ minHeight: 34, marginTop: 8, width: '100%' }}
-            onChange={(e) => setPalette(e.target.value)}
-          >
-            {PALETTES.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
         </div>
       </nav>
 
