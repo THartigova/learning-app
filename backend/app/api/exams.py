@@ -1,3 +1,5 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 from app.core.db import get_session
@@ -9,6 +11,12 @@ router = APIRouter(prefix="/api/exams", tags=["exams"])
 
 @router.get("", response_model=list[ExamOut])
 def list_exams(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    today = datetime.now(ZoneInfo("Europe/Prague")).date()
+    old = session.exec(select(Exam).where(Exam.user_id == user.id, Exam.exam_date < today)).all()
+    for e in old:
+        session.delete(e)
+    if old:
+        session.commit()
     return session.exec(
         select(Exam).where(Exam.user_id == user.id).order_by(Exam.exam_date)
     ).all()
