@@ -7,6 +7,8 @@ FACTOR = 0.9 ** (1 / DECAY) - 1
 w = [0.4, 1.2, 3.1, 15.0, 7.0, 0.5, 1.0, 0.03, 1.6, 0.14, 1.0, 2.0, 0.1, 0.3, 1.5, 0.2, 2.8, 0.0, 0.0]
 
 def retrievability(elapsed_days, stability):
+    if stability <= 0:
+        return 0.0
     return (1 + FACTOR * elapsed_days / stability) ** DECAY
 
 def clamp_d(d):

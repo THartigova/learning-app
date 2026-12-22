@@ -3,6 +3,7 @@ import { api } from "../services/api";
 import { useSearchParams } from "react-router-dom";
 
 type Subject = { id: number; name: string };
+type Material = { id?: number; title?: string; name?: string; subject_id?: number | string | null };
 type Msg = { role: "ai" | "user"; text: string };
 type Turn = { question: string; clear: string[]; unclear: string[]; missing: string[] };
 
@@ -30,21 +31,18 @@ export default function Feynman() {
     setTopics([]);
     setTopic("");
     if (subjectId === "") return;
-    Promise.all([
-      api<{ subject_id: number; topics: string[] | string }[]>("/exams").catch(() => []),
-      api<{ title: string; subject_id?: number }[]>("/materials").catch(() => []),
-    ]).then(([exams, mats]) => {
-      const fromExams = exams
-        .filter((e) => e.subject_id === subjectId)
-        .flatMap((e) => (Array.isArray(e.topics) ? e.topics : String(e.topics ?? "").split(",")))
-        .map((t) => t.trim())
-        .filter(Boolean);
-      const fromMats = mats
-        .filter((m) => m.subject_id === subjectId)
-        .map((m) => m.title)
-        .filter(Boolean);
-      setTopics([...new Set([...fromExams, ...fromMats])]);
-    });
+
+    api<Material[]>(`/materials?subject_id=${encodeURIComponent(String(subjectId))}`)
+      .then((mats) => {
+        const list = Array.isArray(mats) ? mats: [];
+        const titles = list
+          .map((m) => (m.title ?? "").trim())
+          .filter(Boolean);
+        setTopics([...new Set(titles)]);
+      })
+      .catch(() => {
+        setTopics([]);
+      });
   }, [subjectId]);
 
   const subjectName = subjects.find((s) => s.id === subjectId)?.name ?? "";
@@ -76,8 +74,7 @@ export default function Feynman() {
     }
   }
 
-  async function send(e: React.SyntheticEvent) {
-    e.preventDefault();
+  async function sendAnswer() {
     const answer = text.trim();
     if (!answer || busy) return;
     const next: Msg[] = [...history, { role: "user", text: answer }];
@@ -94,6 +91,11 @@ export default function Feynman() {
     }
   }
 
+  function send(e: React.SyntheticEvent) {
+    e.preventDefault();
+    sendAnswer();
+  }
+
   async function finish() {
     const minutes = Math.max(1, Math.round((Date.now() - startedAt.current) / 60000));
     try {
@@ -102,7 +104,7 @@ export default function Feynman() {
         body: JSON.stringify({ kind: "feynman", minutes: Math.min(minutes, 180), subject_id: subjectId || null }),
       });
     } catch {
-      /* log je bonus, chybu neukazujeme */
+     
     }
     setHistory([]);
     setFb(null);
@@ -115,15 +117,34 @@ export default function Feynman() {
       <p className="muted">Vysvětli téma jednoduše, jako bys ho učila kamaráda. AI se bude ptát, kde ti to ještě drhne.</p>
 
       {!started && (
-        <form onSubmit={start} style={{ display: "block" }}>
-          <select value={subjectId} onChange={(e) => setSubjectId(e.target.value ? Number(e.target.value) : "")}>
-            <option value="">Vyber předmět…</option>
-            {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+        <form
+          onSubmit={start}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            gap: 14,
+            maxWidth: 640,
+            marginTop: 20,
+          }}
+        >
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", width: "100%" }}>
+            <select
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value ? Number(e.target.value) : "")}
+              style={{ minWidth: 220, flex: "1 1 220px", maxWidth: 320 }}
+            >
+              <option value="">Vyber předmět…</option>
+              {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <button type="submit" className="btn" disabled={busy || subjectId === ""}>
+              {busy ? "Připravuji…" : "Začít"}
+            </button>
+          </div>
 
           {subjectId !== "" && (
-            <>
-              <h2>Téma</h2>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8, width: "100%" }}>
+              <span className="lbl">Téma</span>
               <div className="chips">
                 <button type="button" className={"chip" + (topic === "" ? " on" : "")} onClick={() => setTopic("")}>
                   Celý předmět
@@ -134,11 +155,15 @@ export default function Feynman() {
                   </button>
                 ))}
               </div>
-              <input placeholder="nebo vlastní téma" value={topics.includes(topic) ? "" : topic}
-                     onChange={(e) => setTopic(e.target.value)} maxLength={120} />
-            </>
+              <input
+                placeholder="nebo vlastní téma"
+                value={topics.includes(topic) ? "" : topic}
+                onChange={(e) => setTopic(e.target.value)}
+                maxLength={120}
+                style={{ maxWidth: 320, width: "100%" }}
+              />
+            </div>
           )}
-          <p><button type="submit" disabled={busy || subjectId === ""}>{busy ? "Připravuji…" : "Začít"}</button></p>
         </form>
       )}
 
@@ -158,12 +183,18 @@ export default function Feynman() {
             <form onSubmit={send}>
               <textarea
                 rows={3}
-                placeholder="Vysvětli to vlastními slovy…"
+                placeholder="Vysvětli to vlastními slovy… (Ctrl+Enter pro odeslání)"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                    e.preventDefault();
+                    sendAnswer();
+                  }
+                }}
                 maxLength={2000}
               />
-              <button type="submit" disabled={busy || !text.trim()}>
+              <button type="submit" className="btn" disabled={busy || !text.trim()}>
                 {busy ? "Odesílám…" : "Odeslat"}
               </button>
               <button type="button" className="lnk" onClick={finish}>Ukončit</button>
@@ -176,15 +207,27 @@ export default function Feynman() {
               <>
                 <div>
                   <div className="fb-tag" style={{ color: "var(--color-ok)" }}>Jasné</div>
-                  <ul>{fb.clear.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  {fb.clear.length > 0 ? (
+                    <ul>{fb.clear.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  ) : (
+                    <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Zatím nic.</p>
+                  )}
                 </div>
                 <div>
                   <div className="fb-tag" style={{ color: "var(--color-warn)" }}>Nejasné</div>
-                  <ul>{fb.unclear.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  {fb.unclear.length > 0 ? (
+                    <ul>{fb.unclear.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  ) : (
+                    <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Zatím nic.</p>
+                  )}
                 </div>
                 <div>
                   <div className="fb-tag" style={{ color: "var(--color-danger)" }}>Chybí</div>
-                  <ul>{fb.missing.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  {fb.missing.length > 0 ? (
+                    <ul>{fb.missing.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  ) : (
+                    <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Zatím nic.</p>
+                  )}
                 </div>
               </>
             )}

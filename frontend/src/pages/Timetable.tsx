@@ -8,7 +8,7 @@ type Placed = { l: Saved; lane: number; lanes: number }
 
 const DAYS = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne']
 const COLORS = ['#4B49D6', '#C97A06', '#2F7D4F', '#B8408A', '#0E7C86', '#8A5A2B']
-const PX = 1.5 
+const PX = 1.5
 
 const toMin = (t: string) => {
   const [h, m] = t.split(':')
@@ -78,6 +78,7 @@ export default function Timetable() {
   }
 
   async function confirm() {
+    if (!lessons) return
     setLoading(true); setError('')
     try {
       await api('/timetable/confirm', { method: 'POST', body: JSON.stringify({ lessons }) })
@@ -91,7 +92,7 @@ export default function Timetable() {
   }
 
   function remove(i: number) {
-    setLessons(lessons!.filter((_, idx) => idx !== i))
+    setLessons((prev) => (prev ? prev.filter((_, idx) => idx !== i) : null))
   }
 
   const colorOf = (name: string) => {
@@ -113,6 +114,15 @@ export default function Timetable() {
   const now = new Date()
   const todayIdx = (now.getDay() + 6) % 7
   const nowMin = now.getHours() * 60 + now.getMinutes()
+
+  const blockTextStyle = {
+    display: 'block',
+    maxWidth: '100%',
+    minWidth: 0,
+    whiteSpace: 'nowrap' as const,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  }
 
   return (
     <div>
@@ -137,13 +147,15 @@ export default function Timetable() {
                   <td>{DAYS[l.weekday]}</td>
                   <td>{l.start}–{l.end}</td>
                   <td>{l.subject}</td>
-                  <td><button className="lnk" onClick={() => remove(i)}>Smazat</button></td>
+                  <td><button type="button" className="lnk" onClick={() => remove(i)}>Smazat</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <button className="btn" onClick={confirm} disabled={loading}>Potvrdit a uložit</button>{' '}
-          <button className="lnk" onClick={() => setLessons(null)}>Zkusit jinou fotku</button>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12 }}>
+            <button type="button" className="btn" onClick={confirm} disabled={loading}>Potvrdit a uložit</button>
+            <button type="button" className="lnk" onClick={() => setLessons(null)}>Zkusit jinou fotku</button>
+          </div>
         </div>
       )}
 
@@ -156,13 +168,25 @@ export default function Timetable() {
             ))}
 
             <div className="tt-time" style={{ height }}>
-              {hours.map((m) => (
-                <span key={m} style={{ top: (m - startMin) * PX }}>{String(m / 60).padStart(2, '0')}:00</span>
-              ))}
+              {hours.map((m) => {
+                const isFirst = m === startMin
+                const topPx = (m - startMin) * PX + (isFirst ? 10 : 0)
+                return (
+                  <span
+                    key={m}
+                    style={{
+                      top: topPx,
+                      transform: isFirst ? 'translateY(0)' : 'translateY(-50%)',
+                    }}
+                  >
+                    {String(m / 60).padStart(2, '0')}:00
+                  </span>
+                )
+              })}
             </div>
 
             {DAYS.slice(0, nDays).map((d, i) => (
-              <div key={d} className={'tt-col' + (i === todayIdx ? ' today' : '')} style={{ height }}>
+              <div key={d} className={'tt-col' + (i === todayIdx ? ' today' : '')} style={{ height, minWidth: 0 }}>
                 {hours.map((m) => (
                   <div key={m} className="tt-line" style={{ top: (m - startMin) * PX }} />
                 ))}
@@ -172,17 +196,20 @@ export default function Timetable() {
                     <div
                       key={l.id}
                       className="tt-les"
+                      title={`${l.subject} (${l.start}–${l.end})`}
                       style={{
                         top: (toMin(l.start) - startMin) * PX,
-                        height: (toMin(l.end) - toMin(l.start)) * PX - 2,
+                        height: Math.max(20, (toMin(l.end) - toMin(l.start)) * PX - 2),
                         left: `calc(${(lane / lanes) * 100}% + 2px)`,
                         width: `calc(${100 / lanes}% - 4px)`,
+                        minWidth: 0,
+                        overflow: 'hidden',
                         borderColor: c,
                         background: `color-mix(in srgb, ${c} 18%, var(--color-card))`,
                       }}
                     >
-                      <b>{l.subject}</b>
-                      <small>{l.start}–{l.end}</small>
+                      <b style={blockTextStyle}>{l.subject}</b>
+                      <small style={blockTextStyle}>{l.start}–{l.end}</small>
                     </div>
                   )
                 })}
@@ -193,7 +220,7 @@ export default function Timetable() {
             ))}
           </div>
 
-          <details>
+          <details style={{ marginTop: 12 }}>
             <summary className="muted" style={{ cursor: 'pointer' }}>Nahrát nový rozvrh</summary>
             <p><input type="file" accept="image/png,image/jpeg" onChange={upload} disabled={loading} /></p>
           </details>
