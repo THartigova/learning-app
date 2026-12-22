@@ -29,25 +29,15 @@ export default function Layout() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    document.documentElement.dataset.palette = 'mono'
-  }, [])
-
-  const [dark] = useState(() => {
+    document.documentElement.dataset.theme = 'light'
+    document.documentElement.removeAttribute('data-palette')
     try {
-      return localStorage.getItem('theme') === 'dark'
-    } catch {
-      return false
-    }
-  })
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    try {
-      localStorage.setItem('theme', dark ? 'dark' : 'light')
+      localStorage.setItem('theme', 'light')
+      localStorage.removeItem('palette')
     } catch {
       /* ignoruj */
     }
-  }, [dark])
+  }, [])
 
   const [menu, setMenu] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -248,7 +238,6 @@ export default function Layout() {
               {displayName}
             </span>
           </button>
-
         </div>
       </nav>
 
