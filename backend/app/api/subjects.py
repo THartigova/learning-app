@@ -4,8 +4,8 @@ from sqlmodel import Session, select, delete
 from app.core.db import get_session
 from app.core.deps import get_current_user
 from app.models.subject import Lesson, Subject
-from app.models import Lesson, Exam, Material, StudyLog
 from app.models.user import User
+from app.core.cascade import purge
 from app.schemas.subject import SubjectIn, SubjectOut
 
 router = APIRouter(prefix="/api/subjects", tags=["subjects"])
@@ -46,13 +46,13 @@ def rename_subject(
     return subject
 
 @router.delete("/{subject_id}", status_code=204)
-def delete_subject(subject_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def delete_subject(
+    subject_id: int, 
+    user: User = Depends(get_current_user), 
+    session: Session = Depends(get_session)
+    ):
     subject = session.get(Subject, subject_id)
     if not subject or subject.user_id != user.id:
         raise HTTPException(404, "Předmět nenalezen")
-    session.exec(delete(Lesson).where(Lesson.subject_id == subject_id))
-    session.exec(delete(Material).where(Material.subject_id == subject_id))
-    session.exec(delete(Exam).where(Exam.subject_id == subject_id))
-    session.exec(delete(StudyLog).where(StudyLog.subject_id == subject_id))
-    session.delete(subject)
+    purge(session, Subject.__table__, Subject.__table__.c.id == subject_id)
     session.commit()
